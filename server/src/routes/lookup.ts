@@ -27,8 +27,19 @@ lookupRouter.get('/lookup', async (req, res) => {
     const result = await lookup(key);
     cache.set(key, result);
     return res.json(result);
-  } catch (err) {
-    console.error('lookup failed', err);
-    return res.status(502).json({ error: 'Could not complete the lookup. Please try again.' });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : 'Could not complete the lookup.';
+    const isRateLimit =
+      err instanceof Error && 'statusCode' in err && (err as { statusCode: number }).statusCode === 429;
+
+    console.error(`[lookup] Failed for "${key}":`, err);
+
+    if (isRateLimit) {
+      return res
+        .status(429)
+        .json({ error: 'Instagram rate limit reached. Please wait a moment and try again.' });
+    }
+    return res.status(502).json({ error: message });
   }
 });

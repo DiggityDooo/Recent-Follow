@@ -5,6 +5,42 @@ const IG_APP_ID = '936619743392459';
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
+class InstagramApiError extends Error {
+  constructor(
+    message: string,
+    public readonly statusCode?: number,
+    public readonly retryable: boolean = false,
+  ) {
+    super(message);
+    this.name = 'InstagramApiError';
+  }
+}
+
+function classifyHttpStatus(status: number, context: string): InstagramApiError {
+  switch (status) {
+    case 401:
+    case 403:
+      return new InstagramApiError(
+        `Authentication failed for ${context} (HTTP ${status}). Check IG_SESSIONID.`,
+        status,
+      );
+    case 404:
+      return new InstagramApiError(`Not found: ${context} (HTTP 404)`, status);
+    case 429:
+      return new InstagramApiError(
+        `Rate-limited by Instagram during ${context}. Try again later.`,
+        status,
+        true,
+      );
+    default:
+      return new InstagramApiError(
+        `Instagram API error during ${context} (HTTP ${status})`,
+        status,
+        status >= 500,
+      );
+  }
+}
+
 /**
  * Fetch public profile metadata from Instagram's web endpoint.
  * This works without auth but returns NO follower/following lists — only counts and flags.
@@ -24,7 +60,10 @@ async function fetchPublicProfile(username: string): Promise<Profile | null> {
       },
       signal: controller.signal,
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if (res.status === 404) return null;
+      throw classifyHttpStatus(res.status, `profile lookup for "${username}"`);
+    }
     const data: any = await res.json();
     const u = data?.data?.user;
     if (!u) return null;
@@ -40,7 +79,13 @@ async function fetchPublicProfile(username: string): Promise<Profile | null> {
       postCount: u.edge_owner_to_timeline_media?.count ?? 0,
       bio: u.biography ?? '',
     };
-  } catch {
+  } catch (err) {
+    if (err instanceof InstagramApiError) throw err;
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      console.warn(`[instagram] Profile fetch for "${username}" timed out`);
+      return null;
+    }
+    console.error(`[instagram] Profile fetch for "${username}" failed:`, err);
     return null;
   } finally {
     clearTimeout(timeout);
@@ -71,7 +116,11 @@ async function fetchRelationships(
       },
       signal: controller.signal,
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const err = classifyHttpStatus(res.status, `${kind} list for user ${userId}`);
+      console.warn(`[instagram] ${err.message}`);
+      return null;
+    }
     const data: any = await res.json();
     const users: any[] = data?.users ?? [];
     if (!users.length) return null;
@@ -83,7 +132,12 @@ async function fetchRelationships(
       isVerified: Boolean(u.is_verified),
       followedAt: '',
     }));
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      console.warn(`[instagram] ${kind} fetch for user ${userId} timed out`);
+    } else {
+      console.error(`[instagram] ${kind} fetch for user ${userId} failed:`, err);
+    }
     return null;
   } finally {
     clearTimeout(timeout);
@@ -91,9 +145,17 @@ async function fetchRelationships(
 }
 
 export async function lookup(username: string): Promise<LookupResult> {
-  const profile = await fetchPublicProfile(username);
+  let profile: Profile | null;
+  try {
+    profile = await fetchPublicProfile(username);
+  } catch (err) {
+    if (err instanceof InstagramApiError && err.statusCode === 429) {
+      throw err;
+    }
+    console.error(`[instagram] lookup for "${username}" falling back to demo:`, err);
+    return generateMock(username);
+  }
 
-  // No public profile reachable (blocked/non-existent) → full demo fallback.
   if (!profile) {
     return generateMock(username);
   }
