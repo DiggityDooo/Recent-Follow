@@ -28,7 +28,8 @@ lookupRouter.get('/lookup', async (req, res) => {
     cache.set(key, result);
     return res.json(result);
   } catch (err) {
-    console.error('lookup failed', err);
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('lookup failed:', message);
     return res.status(502).json({ error: 'Could not complete the lookup. Please try again.' });
   }
 });
