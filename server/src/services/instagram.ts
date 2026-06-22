@@ -1,9 +1,15 @@
 import type { Account, LookupResult, Profile } from '../types.js';
+import { fetchWithTimeout } from './fetchWithTimeout.js';
 import { generateMock } from './mock.js';
 
 const IG_APP_ID = '936619743392459';
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+
+const BASE_HEADERS = {
+  'x-ig-app-id': IG_APP_ID,
+  'User-Agent': UA,
+};
 
 /**
  * Fetch public profile metadata from Instagram's web endpoint.
@@ -13,38 +19,25 @@ async function fetchPublicProfile(username: string): Promise<Profile | null> {
   const url = `https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(
     username,
   )}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6000);
-  try {
-    const res = await fetch(url, {
-      headers: {
-        'x-ig-app-id': IG_APP_ID,
-        'User-Agent': UA,
-        Accept: '*/*',
-      },
-      signal: controller.signal,
-    });
-    if (!res.ok) return null;
-    const data: any = await res.json();
-    const u = data?.data?.user;
-    if (!u) return null;
-    return {
-      id: u.id,
-      username: u.username,
-      fullName: u.full_name ?? '',
-      avatarUrl: u.profile_pic_url_hd ?? u.profile_pic_url ?? '',
-      isVerified: Boolean(u.is_verified),
-      isPrivate: Boolean(u.is_private),
-      followerCount: u.edge_followed_by?.count ?? 0,
-      followingCount: u.edge_follow?.count ?? 0,
-      postCount: u.edge_owner_to_timeline_media?.count ?? 0,
-      bio: u.biography ?? '',
-    };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
+  const res = await fetchWithTimeout(url, {
+    headers: { ...BASE_HEADERS, Accept: '*/*' },
+  });
+  if (!res) return null;
+  const data: any = await res.json();
+  const u = data?.data?.user;
+  if (!u) return null;
+  return {
+    id: u.id,
+    username: u.username,
+    fullName: u.full_name ?? '',
+    avatarUrl: u.profile_pic_url_hd ?? u.profile_pic_url ?? '',
+    isVerified: Boolean(u.is_verified),
+    isPrivate: Boolean(u.is_private),
+    followerCount: u.edge_followed_by?.count ?? 0,
+    followingCount: u.edge_follow?.count ?? 0,
+    postCount: u.edge_owner_to_timeline_media?.count ?? 0,
+    bio: u.biography ?? '',
+  };
 }
 
 /**
@@ -60,40 +53,30 @@ async function fetchRelationships(
   const sessionId = process.env.IG_SESSIONID;
   if (!sessionId) return null;
   const url = `https://i.instagram.com/api/v1/friendships/${userId}/${kind}/?count=12`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6000);
-  try {
-    const res = await fetch(url, {
-      headers: {
-        'x-ig-app-id': IG_APP_ID,
-        'User-Agent': UA,
-        Cookie: `sessionid=${sessionId}`,
-      },
-      signal: controller.signal,
-    });
-    if (!res.ok) return null;
-    const data: any = await res.json();
-    const users: any[] = data?.users ?? [];
-    if (!users.length) return null;
-    return users.slice(0, 12).map((u, i): Account => ({
-      id: String(u.pk ?? i),
-      username: u.username,
-      fullName: u.full_name ?? '',
-      avatarUrl: u.profile_pic_url ?? '',
-      isVerified: Boolean(u.is_verified),
-      followedAt: '',
-    }));
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
+  const res = await fetchWithTimeout(url, {
+    headers: {
+      ...BASE_HEADERS,
+      Cookie: `sessionid=${sessionId}`,
+    },
+  });
+  if (!res) return null;
+  const data: any = await res.json();
+  const users: any[] = data?.users ?? [];
+  if (!users.length) return null;
+  return users.slice(0, 12).map((u, i): Account => ({
+    id: String(u.pk ?? i),
+    username: u.username,
+    fullName: u.full_name ?? '',
+    avatarUrl: u.profile_pic_url ?? '',
+    isVerified: Boolean(u.is_verified),
+    followedAt: '',
+  }));
 }
 
 export async function lookup(username: string): Promise<LookupResult> {
   const profile = await fetchPublicProfile(username);
 
-  // No public profile reachable (blocked/non-existent) → full demo fallback.
+  // No public profile reachable (blocked/non-existent) -> full demo fallback.
   if (!profile) {
     return generateMock(username);
   }

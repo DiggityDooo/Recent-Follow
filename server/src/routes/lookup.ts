@@ -1,15 +1,15 @@
 import { Router } from 'express';
+import { sanitizeUsername, USERNAME_RE } from 'recentr-shared';
+import type { LookupResult } from 'recentr-shared';
 import { lookup } from '../services/instagram.js';
 import { TtlCache } from '../cache.js';
-import type { LookupResult } from '../types.js';
 
 const cache = new TtlCache<LookupResult>(10 * 60 * 1000);
-const USERNAME_RE = /^[A-Za-z0-9._]{1,30}$/;
 
 export const lookupRouter = Router();
 
 lookupRouter.get('/lookup', async (req, res) => {
-  const raw = String(req.query.username ?? '').trim().replace(/^@/, '');
+  const raw = sanitizeUsername(String(req.query.username ?? ''));
   if (!raw) {
     return res.status(400).json({ error: 'A username is required.' });
   }

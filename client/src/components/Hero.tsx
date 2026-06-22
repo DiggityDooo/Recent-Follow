@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { ShieldCheck, EyeOff, Globe2, Sparkles } from 'lucide-react';
+import { fadeUp } from '../lib/motion';
 import { SearchBar } from './SearchBar';
 import { SplineScene } from './SplineScene';
 
@@ -19,8 +20,9 @@ export function Hero({ onSubmit, loading }: Props) {
     <section id="search" className="relative mx-auto grid max-w-6xl gap-10 px-4 pt-32 md:grid-cols-2 md:pt-40">
       <div className="flex flex-col justify-center">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          variants={fadeUp}
+          initial="hidden"
+          animate="visible"
           transition={{ duration: 0.5 }}
           className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-brand-300"
         >
@@ -29,8 +31,9 @@ export function Hero({ onSubmit, loading }: Props) {
         </motion.div>
 
         <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          variants={fadeUp}
+          initial="hidden"
+          animate="visible"
           transition={{ duration: 0.5, delay: 0.05 }}
           className="text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl"
         >
@@ -40,8 +43,9 @@ export function Hero({ onSubmit, loading }: Props) {
         </motion.h1>
 
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          variants={fadeUp}
+          initial="hidden"
+          animate="visible"
           transition={{ duration: 0.5, delay: 0.1 }}
           className="mt-5 max-w-md text-lg text-slate-400"
         >
@@ -50,8 +54,9 @@ export function Hero({ onSubmit, loading }: Props) {
         </motion.p>
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          variants={fadeUp}
+          initial="hidden"
+          animate="visible"
           transition={{ duration: 0.5, delay: 0.15 }}
           className="mt-8"
         >
