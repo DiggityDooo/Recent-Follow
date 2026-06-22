@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { BadgeCheck, Lock, RefreshCw, FlaskConical } from 'lucide-react';
 import type { LookupResult } from '../lib/types';
 import { formatCount } from '../lib/cn';
+import { fadeUpLarge } from '../lib/motion';
 import { FollowerList } from './FollowerList';
 
 interface Props {
@@ -23,8 +24,9 @@ export function ResultsPanel({ data, onReset }: Props) {
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
+      variants={fadeUpLarge}
+      initial="hidden"
+      animate="visible"
       transition={{ duration: 0.5 }}
       className="mx-auto mt-8 max-w-4xl px-4"
     >

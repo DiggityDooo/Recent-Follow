@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { lookupUser } from '../lib/api';
+import { sanitizeUsername } from 'recentr-shared';
 import type { LookupResult } from '../lib/types';
+import { lookupUser } from '../lib/api';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
@@ -10,7 +11,7 @@ export function useLookup() {
   const [error, setError] = useState<string | null>(null);
 
   const run = useCallback(async (username: string) => {
-    const clean = username.trim().replace(/^@/, '');
+    const clean = sanitizeUsername(username);
     if (!clean) return;
     setStatus('loading');
     setError(null);

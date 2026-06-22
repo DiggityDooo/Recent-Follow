@@ -1,5 +1,7 @@
 import { motion } from 'framer-motion';
 import { EyeOff, Zap, ShieldCheck, Clock, Users, Search } from 'lucide-react';
+import { fadeUp } from '../lib/motion';
+import { SectionHeading } from './SectionHeading';
 
 const features = [
   { icon: EyeOff, title: 'Completely anonymous', body: 'They’ll never know you looked. No notifications, ever.' },
@@ -13,18 +15,16 @@ const features = [
 export function Features() {
   return (
     <section id="features" className="mx-auto max-w-6xl px-4 py-24">
-      <div className="mb-14 text-center">
-        <h2 className="text-3xl font-bold text-white sm:text-4xl">
-          Everything you need to <span className="gradient-text">stay in the loop</span>
-        </h2>
-        <p className="mt-3 text-slate-400">Built for curiosity, made for speed.</p>
-      </div>
+      <SectionHeading subtitle="Built for curiosity, made for speed.">
+        Everything you need to <span className="gradient-text">stay in the loop</span>
+      </SectionHeading>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {features.map((f, i) => (
           <motion.div
             key={f.title}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
             viewport={{ once: true, margin: '-60px' }}
             transition={{ duration: 0.45, delay: (i % 3) * 0.08 }}
             className="glass rounded-3xl p-6 transition-colors hover:border-brand-400/40"

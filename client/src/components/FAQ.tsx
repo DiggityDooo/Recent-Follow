@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
+import { SectionHeading } from './SectionHeading';
 
 const faqs = [
   {
@@ -57,9 +58,7 @@ function Item({ q, a }: { q: string; a: string }) {
 export function FAQ() {
   return (
     <section id="faq" className="mx-auto max-w-3xl px-4 py-24">
-      <div className="mb-12 text-center">
-        <h2 className="text-3xl font-bold text-white sm:text-4xl">Frequently asked</h2>
-      </div>
+      <SectionHeading className="mb-12">Frequently asked</SectionHeading>
       <div className="space-y-3">
         {faqs.map((f) => (
           <Item key={f.q} {...f} />

@@ -1,5 +1,7 @@
 import { motion } from 'framer-motion';
 import { Type, Cpu, ListOrdered } from 'lucide-react';
+import { fadeUpLarge } from '../lib/motion';
+import { SectionHeading } from './SectionHeading';
 
 const steps = [
   {
@@ -22,16 +24,16 @@ const steps = [
 export function HowItWorks() {
   return (
     <section id="how" className="mx-auto max-w-6xl px-4 py-24">
-      <div className="mb-14 text-center">
-        <h2 className="text-3xl font-bold text-white sm:text-4xl">How it works</h2>
-        <p className="mt-3 text-slate-400">Three steps. No account required.</p>
-      </div>
+      <SectionHeading subtitle="Three steps. No account required.">
+        How it works
+      </SectionHeading>
       <div className="grid gap-6 md:grid-cols-3">
         {steps.map((s, i) => (
           <motion.div
             key={s.title}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            variants={fadeUpLarge}
+            initial="hidden"
+            whileInView="visible"
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.5, delay: i * 0.1 }}
             className="glass group relative rounded-3xl p-7"
