@@ -1,7 +1,7 @@
 import type { Account, LookupResult, Profile } from '../types.js';
 import { generateMock } from './mock.js';
 
-const IG_APP_ID = '936619743392459';
+const IG_APP_ID = process.env.IG_APP_ID ?? '936619743392459';
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
